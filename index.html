@@ -56,6 +56,13 @@ input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
 input:disabled{opacity:.45;cursor:not-allowed}
 .tog{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
 .tog input{width:22px;height:22px;accent-color:var(--acc);margin:0}
+.fx{display:grid;gap:2px}
+.own{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.own label,.own button{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:transparent;cursor:pointer;font-weight:600}
+.own label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+#src{color:var(--mut);font-size:14px}
+.pop{position:fixed;left:var(--x);top:var(--y);z-index:9;pointer-events:none;font:clamp(28px,7vw,64px)/1 "Archivo Black",Impact,sans-serif;color:#e63946;-webkit-text-stroke:2px #141210;white-space:nowrap;transform:translate(-50%,-50%) rotate(var(--r));animation:zoom .7s ease-out forwards}
+@keyframes zoom{0%{transform:translate(-50%,-50%) rotate(var(--r)) scale(.3);opacity:0}20%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1.1);opacity:1}100%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1);opacity:0}}
 </style>
 </head>
 <body>
@@ -72,12 +79,19 @@ input:disabled{opacity:.45;cursor:not-allowed}
 <div class="btns">
 <button id="go">Start</button>
 <button id="now">Play now</button>
+<button id="burst">Rian ×10</button>
 </div>
 </section>
 <section class="ctl">
 <div class="modes" id="modes"></div>
 <p id="note"></p>
+<div class="fx">
 <label class="tog"><input type="checkbox" id="vary">Rian's voice changes every roll</label>
+<label class="tog"><input type="checkbox" id="rev">Rian says it backwards</label>
+<label class="tog"><input type="checkbox" id="echo">Rian in an echoey hall</label>
+<label class="tog"><input type="checkbox" id="flash" checked>Flash it on screen</label>
+</div>
+<div class="own"><label>Use your own clip<input type="file" id="file" accept="audio/*,video/*" hidden></label><button id="reset" hidden>Back to Rian</button><span id="src"></span></div>
 <div id="rows"></div>
 </section>
 </main>
@@ -99,9 +113,9 @@ const M={
  Crazy:{delay:0,every:.5,chance:100,vol:200,rate:100}
 };
 const $=s=>document.getElementById(s);
-let C={},mode="Custom",vary=false;
+let C={},mode="Custom",vary=false,O={rev:false,echo:false,flash:true};
 F.forEach(f=>C[f.id]=f.v);
-try{const s=JSON.parse(localStorage.getItem("scutter")||"{}");if(s.c)F.forEach(f=>{if(typeof s.c[f.id]==="number")C[f.id]=s.c[f.id]});if(s.m in M)mode=s.m;vary=!!s.v}catch(e){}
+try{const s=JSON.parse(localStorage.getItem("scutter")||"{}");if(s.c)F.forEach(f=>{if(typeof s.c[f.id]==="number")C[f.id]=s.c[f.id]});if(s.m in M)mode=s.m;vary=!!s.v;if(s.o)Object.keys(O).forEach(k=>{if(typeof s.o[k]==="boolean")O[k]=s.o[k]})}catch(e){}
 const tape=" CAUTION ".repeat(12);
 $("modes").innerHTML=Object.keys(M).map(k=>k==="Crazy"
  ?`<button class="crazy" data-m="Crazy" aria-label="Crazy"><span class="tape">${tape}</span><span class="cw">CRAZY</span><span class="tape">${tape}</span></button>`
@@ -109,27 +123,43 @@ $("modes").innerHTML=Object.keys(M).map(k=>k==="Crazy"
 $("rows").innerHTML=F.map(f=>`<div class="row"><label for="${f.id}">${f.n}<output id="${f.id}o"></output></label><input type="range" id="${f.id}" min="${f.min}" max="${f.max}" step="${f.step}"><small>${f.h}</small></div>`).join("");
 const cfg=()=>M[mode]||C;
 const fmt=s=>s>=60?Math.floor(s/60)+"m "+String(Math.round(s%60)).padStart(2,"0")+"s":s+"s";
-function save(){try{localStorage.setItem("scutter",JSON.stringify({c:C,m:mode,v:vary}))}catch(e){}}
-let ctx,gain,buf,plays=0,rolls=0,on=false,next=0,span=1,phase="",tick;
+function save(){try{localStorage.setItem("scutter",JSON.stringify({c:C,m:mode,v:vary,o:O}))}catch(e){}}
+let ctx,gain,dly,rian,rev,buf,plays=0,rolls=0,on=false,next=0,span=1,phase="",tick;
 function render(){
  const c=cfg(),fixed=mode!=="Custom";
  F.forEach(f=>{const i=$(f.id);i.value=c[f.id];i.disabled=fixed;$(f.id+"o").textContent=f.id==="rate"&&vary?"Random":f.u==="s"?fmt(c[f.id]):c[f.id]+"%"});
- $("vary").checked=vary;
+ $("vary").checked=vary;Object.keys(O).forEach(k=>$(k).checked=O[k]);
  document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
  document.body.classList.toggle("crazy",mode==="Crazy");
  $("note").textContent=mode==="Crazy"?"Rian at max volume every half second, piling on top of himself.":fixed?`${mode} is a fixed preset. Pick Custom to change the dials.`:"Set every dial yourself.";
  if(gain)gain.gain.value=c.vol/100;
 }
-async function init(){
- if(ctx)return;
+let initP;
+const init=()=>initP||(initP=boot());
+async function boot(){
  ctx=new (window.AudioContext||window.webkitAudioContext)();
  gain=ctx.createGain();gain.gain.value=cfg().vol/100;gain.connect(ctx.destination);
- const r=await fetch("brian.mp3");buf=await ctx.decodeAudioData(await r.arrayBuffer());
+ dly=ctx.createDelay(1);dly.delayTime.value=.22;const fb=ctx.createGain();fb.gain.value=.5;const wet=ctx.createGain();wet.gain.value=.7;
+ dly.connect(fb);fb.connect(dly);dly.connect(wet);wet.connect(gain);
+ const r=await fetch("brian.mp3");rian=buf=await ctx.decodeAudioData(await r.arrayBuffer());
 }
-async function play(){
+function backwards(){
+ if(rev&&rev.src===buf)return rev.b;
+ const b=ctx.createBuffer(buf.numberOfChannels,buf.length,buf.sampleRate);
+ for(let c=0;c<buf.numberOfChannels;c++)b.getChannelData(c).set(buf.getChannelData(c).slice().reverse());
+ rev={src:buf,b};return b;
+}
+function flash(){
+ if(!O.flash)return;
+ const d=document.createElement("div");d.className="pop";d.textContent="SCUTTER BRIAN!";
+ d.style.setProperty("--x",15+Math.random()*70+"%");d.style.setProperty("--y",15+Math.random()*70+"%");d.style.setProperty("--r",(Math.random()*30-15)+"deg");
+ document.body.appendChild(d);setTimeout(()=>d.remove(),700);
+}
+async function play(at=0){
  await init();if(ctx.state==="suspended")await ctx.resume();
- const s=ctx.createBufferSource();s.buffer=buf;s.playbackRate.value=vary?.55+Math.random()*1.35:cfg().rate/100;s.connect(gain);s.start();
- plays++;stat();const r=$("ring");r.classList.remove("hit");void r.offsetWidth;r.classList.add("hit");
+ const s=ctx.createBufferSource();s.buffer=O.rev?backwards():buf;s.playbackRate.value=vary?.55+Math.random()*1.35:cfg().rate/100;
+ s.connect(gain);if(O.echo)s.connect(dly);s.start(ctx.currentTime+at);
+ setTimeout(()=>{plays++;stat();flash();const r=$("ring");r.classList.remove("hit");void r.offsetWidth;r.classList.add("hit")},at*1000);
 }
 function stat(){$("stat").textContent=`${plays} play${plays===1?"":"s"} · ${rolls} roll${rolls===1?"":"s"}`}
 function arm(ph,sec){phase=ph;span=Math.max(sec,.001);next=performance.now()+sec*1000}
@@ -155,6 +185,15 @@ async function toggle(){
 $("go").addEventListener("click",()=>toggle().catch(()=>{}));
 $("now").addEventListener("click",()=>play().catch(()=>{}));
 $("rows").addEventListener("input",e=>{if(mode!=="Custom")return;C[e.target.id]=+e.target.value;save();render()});
+$("burst").addEventListener("click",()=>{for(let i=0;i<10;i++)play(i*.07).catch(()=>{})});
+["rev","echo","flash"].forEach(k=>$(k).addEventListener("change",e=>{O[k]=e.target.checked;save()}));
+$("file").addEventListener("change",async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{await init();buf=await ctx.decodeAudioData(await f.arrayBuffer());$("src").textContent="Using "+f.name;$("reset").hidden=false}
+ catch(err){$("src").textContent="Couldn't read that file. Try an MP3, WAV or M4A."}
+ e.target.value="";
+});
+$("reset").addEventListener("click",()=>{buf=rian;$("src").textContent="";$("reset").hidden=true});
 $("vary").addEventListener("change",e=>{vary=e.target.checked;save();render()});
 $("modes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.m;save();render();if(on)start()});
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&e.target.tagName!=="BUTTON"&&e.target.tagName!=="INPUT"){e.preventDefault();play().catch(()=>{})}});
