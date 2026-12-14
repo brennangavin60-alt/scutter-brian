@@ -3,23 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Scuther Brian</title>
-<meta name="claude:search" content="A soundboard-style timer that plays a short voice clip saying 'Scuther Brian'. You set a start delay, how often it checks, the percent chance it plays on each check, the volume and the playback speed, then press start. A big countdown ring shows time to the next roll, with a play-now button and a count of plays. Like a random sound prank button or meme soundboard.">
+<title>Scutter Brian</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffd60a,#141210);--ink:light-dark(#141210,#fff4c2);--card:light-dark(#fff8d6,#221f1a);--acc:#e63946;--mut:light-dark(#5a4f1e,#b8ad86);--line:light-dark(#141210,#fff4c2)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--bg:light-dark(#ffd60a,#141210);--ink:light-dark(#141210,#fff4c2);--card:light-dark(#fff8d6,#221f1a);--acc:#e63946;--mut:light-dark(#5a4f1e,#b8ad86);--line:light-dark(#141210,#fff4c2);--tape:repeating-linear-gradient(-45deg,#ffd60a 0 12px,#141210 12px 24px)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 h1,.big{font-family:"Archivo Black",Impact,sans-serif;line-height:1.05;margin:0}
 button,input{font:inherit;color:inherit}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<style>
 main{max-width:1000px;margin:0 auto;padding:24px 16px 40px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
 @media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
 header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
@@ -30,21 +24,41 @@ h1{font-size:clamp(36px,7vw,52px)}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:14}
 #trk{stroke:var(--card)}
-#arc{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .1s linear}
-.mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+#arc{stroke:var(--acc);stroke-linecap:round}
+.mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:0 40px}
 #cd{font-size:clamp(48px,12vw,76px)}
 #lbl{color:var(--mut);font-weight:600}
 .ring.hit #arc{stroke:var(--ink)}
 .ring.hit{animation:pop .35s ease}
 @keyframes pop{50%{transform:scale(1.06)}}
+body.crazy.on .ring{animation:shake .12s infinite}
+@keyframes shake{25%{transform:translate(-4px,2px) rotate(-1deg)}75%{transform:translate(4px,-2px) rotate(1deg)}}
 .btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 .btns button{min-height:52px;padding:0 26px;border:3px solid var(--line);border-radius:999px;background:var(--card);font-weight:600;cursor:pointer;font-size:17px}
 #go{background:var(--acc);border-color:var(--acc);color:#fff;font-family:"Archivo Black",sans-serif;min-width:150px}
 #go.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ctl{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:18px}
+.modes{display:flex;gap:8px;flex-wrap:wrap}
+.modes button{min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:transparent;cursor:pointer;font-weight:600}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.modes .crazy{flex-basis:100%;padding:0;border:0;border-radius:10px;background:var(--tape);overflow:hidden}
+.modes .crazy span{display:block}
+.modes .tape{font:11px/1 "Archivo Black",sans-serif;letter-spacing:.08em;color:#141210;background:#ffd60a;padding:4px 0;white-space:nowrap;overflow:hidden}
+.modes .cw{margin:0 14px;background:#141210;color:#e63946;font:28px/1 "Archivo Black",Impact,sans-serif;padding:10px 0;letter-spacing:.06em}
+.modes .crazy[aria-pressed=true] .cw{background:#e63946;color:#fff}
+#note{margin:0;color:var(--mut);font-size:14px}
+.row{display:grid;gap:6px}
+.row label{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.row output{font-family:"Archivo Black",sans-serif;white-space:nowrap}
+.row small{color:var(--mut);font-size:13px}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
+input:disabled{opacity:.45;cursor:not-allowed}
 </style>
+</head>
+<body>
 <main>
 <header>
-<h1>Scuther Brian</h1>
+<h1>Scutter Brian</h1>
 <div id="stat">0 plays · 0 rolls</div>
 </header>
 <section class="stage">
@@ -57,77 +71,88 @@ h1{font-size:clamp(36px,7vw,52px)}
 <button id="now">Play now</button>
 </div>
 </section>
-<style>
-.ctl{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:18px}
-.row{display:grid;gap:6px}
-.row label{display:flex;justify-content:space-between;gap:8px;font-weight:600}
-.row output{font-family:"Archivo Black",sans-serif}
-.row small{color:var(--mut);font-size:13px}
-input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
-.presets{display:flex;gap:8px;flex-wrap:wrap}
-.presets button{min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:transparent;cursor:pointer;font-weight:600}
-.presets button:hover{background:var(--bg)}
-</style>
-<section class="ctl" id="ctl">
-<div class="presets" id="pre"></div>
+<section class="ctl">
+<div class="modes" id="modes"></div>
+<p id="note"></p>
 <div id="rows"></div>
 </section>
 </main>
 <script>
 {
 const F=[
- {id:"delay",n:"Start delay",min:0,max:600,step:5,v:0,u:"s",h:"Wait this long after Start before the first roll."},
- {id:"every",n:"Roll every",min:1,max:300,step:1,v:10,u:"s",h:"How often it rolls the dice."},
- {id:"chance",n:"Chance per roll",min:1,max:100,step:1,v:50,u:"%",h:"100% plays it every time."},
- {id:"vol",n:"Volume",min:0,max:200,step:5,v:100,u:"%",h:"Above 100% boosts it."},
- {id:"rate",n:"Speed",min:50,max:200,step:5,v:100,u:"%",h:"Lower is deeper and slower."}
+ {id:"delay",n:"Wait before Rian starts",min:0,max:600,step:5,v:0,u:"s",h:"How long after Start before Rian's first roll."},
+ {id:"every",n:"Rian rolls every",min:1,max:300,step:1,v:10,u:"s",h:"How often Rian rolls the dice."},
+ {id:"chance",n:"Chance Rian says it",min:1,max:100,step:1,v:50,u:"%",h:"Chance Rian says Scutter Brian each roll."},
+ {id:"vol",n:"How loud Rian says it",min:0,max:200,step:5,v:100,u:"%",h:"Above 100% boosts Rian."},
+ {id:"rate",n:"How fast Rian says it",min:50,max:200,step:5,v:100,u:"%",h:"Lower makes Rian deeper and slower."}
 ];
-const P={Chill:{delay:0,every:30,chance:25},Annoying:{delay:0,every:5,chance:60},Spam:{delay:0,every:2,chance:100},Ambush:{delay:120,every:60,chance:15}};
+const M={
+ Custom:null,
+ Chill:{delay:0,every:30,chance:25,vol:100,rate:100},
+ Annoying:{delay:0,every:5,chance:60,vol:100,rate:100},
+ Spam:{delay:0,every:2,chance:100,vol:100,rate:100},
+ Ambush:{delay:120,every:60,chance:15,vol:100,rate:100},
+ Crazy:{delay:0,every:.5,chance:100,vol:200,rate:100}
+};
 const $=s=>document.getElementById(s);
-let S={};try{S=JSON.parse(localStorage.getItem("sb")||"{}")}catch(e){}
-F.forEach(f=>{if(typeof S[f.id]==="number")f.v=S[f.id]});
-$("rows").innerHTML=F.map(f=>`<div class="row"><label for="${f.id}">${f.n}<output id="${f.id}o"></output></label><input type="range" id="${f.id}" min="${f.min}" max="${f.max}" step="${f.step}" value="${f.v}"><small>${f.h}</small></div>`).join("");
-$("pre").innerHTML=Object.keys(P).map(k=>`<button data-p="${k}">${k}</button>`).join("");
-const val=id=>+$(id).value;
-const fmt=(s)=>s>=60?Math.floor(s/60)+"m "+String(Math.round(s%60)).padStart(2,"0")+"s":s+"s";
-function show(){F.forEach(f=>{const v=val(f.id);$(f.id+"o").textContent=f.u==="s"?fmt(v):v+"%"});const o={};F.forEach(f=>o[f.id]=val(f.id));try{localStorage.setItem("sb",JSON.stringify(o))}catch(e){}if(gain)gain.gain.value=val("vol")/100}
+let C={},mode="Custom";
+F.forEach(f=>C[f.id]=f.v);
+try{const s=JSON.parse(localStorage.getItem("scutter")||"{}");if(s.c)F.forEach(f=>{if(typeof s.c[f.id]==="number")C[f.id]=s.c[f.id]});if(s.m in M)mode=s.m}catch(e){}
+const tape=" CAUTION ".repeat(12);
+$("modes").innerHTML=Object.keys(M).map(k=>k==="Crazy"
+ ?`<button class="crazy" data-m="Crazy" aria-label="Crazy"><span class="tape">${tape}</span><span class="cw">CRAZY</span><span class="tape">${tape}</span></button>`
+ :`<button data-m="${k}">${k}</button>`).join("");
+$("rows").innerHTML=F.map(f=>`<div class="row"><label for="${f.id}">${f.n}<output id="${f.id}o"></output></label><input type="range" id="${f.id}" min="${f.min}" max="${f.max}" step="${f.step}"><small>${f.h}</small></div>`).join("");
+const cfg=()=>M[mode]||C;
+const fmt=s=>s>=60?Math.floor(s/60)+"m "+String(Math.round(s%60)).padStart(2,"0")+"s":s+"s";
+function save(){try{localStorage.setItem("scutter",JSON.stringify({c:C,m:mode}))}catch(e){}}
 let ctx,gain,buf,plays=0,rolls=0,on=false,next=0,span=1,phase="",tick;
+function render(){
+ const c=cfg(),fixed=mode!=="Custom";
+ F.forEach(f=>{const i=$(f.id);i.value=c[f.id];i.disabled=fixed;$(f.id+"o").textContent=f.u==="s"?fmt(c[f.id]):c[f.id]+"%"});
+ document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
+ document.body.classList.toggle("crazy",mode==="Crazy");
+ $("note").textContent=mode==="Crazy"?"Rian at max volume every half second, piling on top of himself.":fixed?`${mode} is a fixed preset. Pick Custom to change the dials.`:"Set every dial yourself.";
+ if(gain)gain.gain.value=c.vol/100;
+}
 async function init(){
  if(ctx)return;
  ctx=new (window.AudioContext||window.webkitAudioContext)();
- gain=ctx.createGain();gain.gain.value=val("vol")/100;gain.connect(ctx.destination);
+ gain=ctx.createGain();gain.gain.value=cfg().vol/100;gain.connect(ctx.destination);
  const r=await fetch("brian.mp3");buf=await ctx.decodeAudioData(await r.arrayBuffer());
 }
 async function play(){
  await init();if(ctx.state==="suspended")await ctx.resume();
- const s=ctx.createBufferSource();s.buffer=buf;s.playbackRate.value=val("rate")/100;s.connect(gain);s.start();
+ const s=ctx.createBufferSource();s.buffer=buf;s.playbackRate.value=cfg().rate/100;s.connect(gain);s.start();
  plays++;stat();const r=$("ring");r.classList.remove("hit");void r.offsetWidth;r.classList.add("hit");
 }
 function stat(){$("stat").textContent=`${plays} play${plays===1?"":"s"} · ${rolls} roll${rolls===1?"":"s"}`}
 function arm(ph,sec){phase=ph;span=Math.max(sec,.001);next=performance.now()+sec*1000}
+function start(){const c=cfg();c.delay>0?arm("delay",c.delay):arm("roll",c.every)}
 function loop(){
  if(!on)return;
- const left=(next-performance.now())/1000;
- if(left<=0){
-  if(phase==="delay"){arm("roll",val("every"))}
-  else{rolls++;if(Math.random()*100<val("chance"))play();stat();arm("roll",val("every"))}
+ const c=cfg();
+ if(next-performance.now()<=0){
+  if(phase==="delay")arm("roll",c.every);
+  else{rolls++;if(Math.random()*100<c.chance)play().catch(()=>{});stat();arm("roll",c.every)}
  }
  const l=Math.max(0,(next-performance.now())/1000);
  $("cd").textContent=l>=60?fmt(Math.ceil(l)):l.toFixed(1);
- $("lbl").textContent=phase==="delay"?"until it starts":`${val("chance")}% next roll`;
+ $("lbl").textContent=phase==="delay"?"until Rian starts":`${c.chance}% Rian says it`;
  $("arc").style.strokeDashoffset=565.5*(l/span);
 }
 async function toggle(){
  on=!on;const g=$("go");g.classList.toggle("on",on);g.textContent=on?"Stop":"Start";
- if(on){await init();if(ctx.state==="suspended")await ctx.resume();val("delay")>0?arm("delay",val("delay")):arm("roll",val("every"));tick=setInterval(loop,50);loop()}
+ document.body.classList.toggle("on",on);
+ if(on){await init();if(ctx.state==="suspended")await ctx.resume();start();tick=setInterval(loop,25);loop()}
  else{clearInterval(tick);$("cd").textContent="–";$("lbl").textContent="Stopped";$("arc").style.strokeDashoffset=565.5}
 }
 $("go").addEventListener("click",()=>toggle().catch(()=>{}));
 $("now").addEventListener("click",()=>play().catch(()=>{}));
-$("rows").addEventListener("input",show);
-$("pre").addEventListener("click",e=>{const k=e.target.dataset&&e.target.dataset.p;if(!k)return;Object.entries(P[k]).forEach(([id,v])=>$(id).value=v);show();if(on&&phase==="roll")arm("roll",val("every"))});
+$("rows").addEventListener("input",e=>{if(mode!=="Custom")return;C[e.target.id]=+e.target.value;save();render()});
+$("modes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.m;save();render();if(on)start()});
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&e.target.tagName!=="BUTTON"&&e.target.tagName!=="INPUT"){e.preventDefault();play().catch(()=>{})}});
-show();
+render();
 }
 </script>
 </body>
