@@ -25,3 +25,5 @@ Settings are kept in your browser.
 ## Running it
 
 It's one HTML file and one MP3, with no build step. Open `index.html` through any static server, or push to `main` and Vercel deploys it.
+
+Made by Gavin Brennan.
