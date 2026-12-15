@@ -26,9 +26,10 @@ h1{font-size:clamp(36px,7vw,52px)}
 .ring circle{fill:none;stroke-width:14}
 #trk{stroke:var(--card)}
 #arc{stroke:var(--acc);stroke-linecap:round}
-.mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:0 40px}
-#cd{font-size:clamp(48px,12vw,76px)}
-#lbl{color:var(--mut);font-weight:600}
+#face{position:absolute;inset:8.5%;width:83%;height:83%;border-radius:50%;object-fit:cover}
+.mid{position:absolute;inset:8.5%;border-radius:50%;display:grid;place-content:end center;text-align:center;padding:0 20px 14%;background:linear-gradient(transparent 50%,rgba(20,18,16,.85));color:#fff;text-shadow:0 2px 8px #000}
+#cd{font-size:clamp(40px,10vw,64px)}
+#lbl{font-weight:600}
 .ring.hit #arc{stroke:var(--ink)}
 .ring.hit{animation:pop .35s ease}
 @keyframes pop{50%{transform:scale(1.06)}}
@@ -75,6 +76,7 @@ input:disabled{opacity:.45;cursor:not-allowed}
 <section class="stage">
 <div class="ring" id="ring">
 <svg viewBox="0 0 200 200"><circle id="trk" cx="100" cy="100" r="90"/><circle id="arc" cx="100" cy="100" r="90" stroke-dasharray="565.5" stroke-dashoffset="565.5"/></svg>
+<img id="face" src="rian.jpg" alt="Rian">
 <div class="mid"><div class="big" id="cd">–</div><div id="lbl">Stopped</div></div>
 </div>
 <div class="btns">
